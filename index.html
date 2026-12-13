@@ -235,13 +235,15 @@ function viewHome(){
   return out;
 }
 function manageMembers(){sheet('Editar familia',[...S.members.map(m=>h('div',{class:'card'},h('div',{class:'em'},m.emoji||'🙂'),h('div',{class:'grow t'},m.name+' · '+(m.points||0)+' pts'),h('button',{class:'ic',onclick:()=>editMember(m)},'✎'))),h('div',{class:'row'},h('button',{class:'btn alt',onclick:closeSheet},'Cerrar'))])}
-function editMember(m){const ad=isAdmin();form('Editar perfil',[{k:'name',l:'Nombre',r:1},{k:'emoji',l:'Emoji (ej. 🦸)'},...(ad?[{k:'points',l:'Puntos',t:'number'}]:[])],m,o=>save('members',{...o,id:m.id}),ad&&m.id!==me?(()=>del('members',m.id)):null)}
+function editMember(m){const ad=isAdmin();form('Editar perfil',[{k:'name',l:'Nombre',r:1},{k:'emoji',l:'Emoji (ej. 🦸)'},...(ad&&m.id!==me?[{k:'points',l:'Puntos',t:'number'}]:[])],m,o=>save('members',{...o,id:m.id}),ad&&m.id!==me?(()=>del('members',m.id)):null)}
 
 function wk(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 const pkey=t=>t.repeat==='daily'?today():t.repeat==='weekly'?wk():null;
-const doneNow=t=>{const k=pkey(t);return !!k&&t.doneKey===k};
-async function grant(t,id){await credit(id,t.points);if(pkey(t))await save('tasks',{id:t.id,doneKey:pkey(t),doneBy:id});confetti();toast('+'+t.points+' pts para '+mem(id).name)}
-async function approve(c){try{const t=S.tasks.find(x=>x.id===c.taskId);await credit(c.who,c.points);if(t&&pkey(t))await save('tasks',{id:t.id,doneKey:pkey(t),doneBy:c.who});await del('claims',c.id);confetti();toast('Aprobada: +'+c.points+' pts para '+((mem(c.who)||{}).name||''))}catch(e){toast('No se pudo aprobar')}}
+const doneNow=(t,id)=>{const k=pkey(t);if(!k)return false;return t.kind==='all'?(t.dm||{})[id]===k:t.doneKey===k};
+const markDone=(t,id)=>{const k=pkey(t);if(!k)return;return save('tasks',t.kind==='all'?{id:t.id,dm:{...(t.dm||{}),[id]:k}}:{id:t.id,doneKey:k,doneBy:id})};
+const doneList=t=>{const k=pkey(t),n=k?S.members.filter(m=>(t.dm||{})[m.id]===k).map(m=>m.name):[];return n.length?' · ya: '+n.join(', '):''};
+async function grant(t,id){await credit(id,t.points);await markDone(t,id);confetti();toast('+'+t.points+' pts para '+mem(id).name)}
+async function approve(c){try{const t=S.tasks.find(x=>x.id===c.taskId);await credit(c.who,c.points);if(t)await markDone(t,c.who);await del('claims',c.id);confetti();toast('Aprobada: +'+c.points+' pts para '+((mem(c.who)||{}).name||''))}catch(e){toast('No se pudo aprobar')}}
 async function reject(c){try{await del('claims',c.id);toast('Tarea rechazada')}catch(e){toast('No se pudo rechazar')}}
 function viewTasks(){
   const out=isAdmin()?[addBtn('Nueva tarea',()=>editTask())]:[];
@@ -252,9 +254,9 @@ function viewTasks(){
   }
   if(!S.tasks.length)out.push(h('div',{class:'empty'},'Crea la primera tarea de la casa: lavar platos, sacar la basura…'));
   S.tasks.forEach(t=>{
-    const done=doneNow(t),rev=S.claims.some(c=>c.taskId===t.id);
+    const done=doneNow(t,me),rev=S.claims.some(c=>c.taskId===t.id&&(t.kind!=='all'||c.who===me));
     out.push(h('div',{class:'card'+(done?' past':'')},h('div',{class:'em'},t.emoji||'🧹'),
-      h('div',{class:'grow'},h('div',{class:'t'},t.title),h('div',{class:'s'},'+'+t.points+' pts'+(t.repeat==='daily'?' · cada día':t.repeat==='weekly'?' · cada semana':'')+(done?' · hecha por '+((mem(t.doneBy)||{}).name||'alguien'):''))),
+      h('div',{class:'grow'},h('div',{class:'t'},t.title),h('div',{class:'s'},'+'+t.points+' pts'+(t.repeat==='daily'?' · cada día':t.repeat==='weekly'?' · cada semana':'')+(t.kind==='all'?' · 👥 Para todos'+doneList(t):' · 👤 Solo una persona'+(done?' · hecha por '+((mem(t.doneBy)||{}).name||'alguien'):'')))),
       h('button',{class:'btn'+(done||rev?' alt':''),onclick:()=>doTask(t)},done?'✅':rev?'⏳':'Hecho'),
       isAdmin()&&h('button',{class:'ic',onclick:()=>editTask(t)},'✎')));
   });
@@ -266,9 +268,12 @@ function pickMember(title,cb){
   sheet(title,[...S.members.map(m=>h('button',{class:'add',onclick:()=>{closeSheet();cb(m.id)}},(m.emoji||'🙂')+' '+m.name))]);
 }
 function doTask(t){
-  if(doneNow(t)){toast('Ya está hecha. Se reinicia '+(t.repeat==='daily'?'mañana':'el lunes'));return}
-  if(S.claims.some(c=>c.taskId===t.id)){toast('Ya está en revisión ⏳');return}
-  pickMember('¿Quién lo hizo?',async id=>{if(isAdmin()){await grant(t,id);return}claimSheet(t,id)});
+  pickMember('¿Quién lo hizo?',async id=>{
+    if(doneNow(t,id)){toast((t.kind==='all'?'Ya la hiciste ✅':'Ya está hecha ✅')+' Se reinicia '+(t.repeat==='weekly'?'el lunes':'mañana'));return}
+    if(S.claims.some(c=>c.taskId===t.id&&(t.kind!=='all'||c.who===id))){toast('Ya está en revisión ⏳');return}
+    if(isAdmin()){await grant(t,id);return}
+    claimSheet(t,id);
+  });
 }
 function claimSheet(t,id){
   let photo='';const pv=h('div',{class:'s',style:'text-align:center;margin:8px 0'},'Sin foto todavía');
@@ -276,7 +281,7 @@ function claimSheet(t,id){
     h('button',{class:'btn alt',style:'width:100%',onclick:()=>pickPhoto(480,d=>{photo=d;pv.replaceChildren(h('img',{src:d,style:'max-width:100%;max-height:240px;border-radius:16px'}))})},'📷 Agregar foto'),
     h('div',{class:'row'},h('button',{class:'btn alt',onclick:closeSheet},'Cancelar'),h('button',{class:'btn',onclick:async()=>{try{await save('claims',{who:id,taskId:t.id,title:t.title,emoji:t.emoji||'🧹',points:t.points,at:Date.now(),photo});closeSheet();toast('Enviada a un adulto para aprobar ⏳')}catch(e){toast('No se pudo enviar')}}},'Enviar'))]);
 }
-function editTask(t){form(t?'Editar tarea':'Nueva tarea',[{k:'title',l:'Tarea',r:1},{k:'emoji',l:'Emoji',p:'🧹'},{k:'points',l:'Puntos',t:'number'},{k:'repeat',l:'¿Cuándo se puede hacer?',t:'select',o:[['free','Siempre disponible'],['daily','Una vez al día'],['weekly','Una vez por semana']]}],t||{points:10,repeat:'free'},o=>save('tasks',{...o,id:t&&t.id}),t&&(()=>del('tasks',t.id)))}
+function editTask(t){form(t?'Editar tarea':'Nueva tarea',[{k:'title',l:'Tarea',r:1},{k:'emoji',l:'Emoji',p:'🧹'},{k:'points',l:'Puntos',t:'number'},{k:'kind',l:'¿Quién puede hacerla?',t:'select',o:[['solo','👤 Solo una persona (la primera que la haga)'],['all','👥 Todos (cada quien la suya)']]},{k:'repeat',l:'¿Cuántas veces?',t:'select',o:[['free','Sin límite, cuando quieras'],['daily','Una vez al día'],['weekly','Una vez por semana']]}],t||{points:10,kind:'solo',repeat:'free'},o=>save('tasks',{...o,id:t&&t.id}),t&&(()=>del('tasks',t.id)))}
 
 function tier(c){return c>=200?3:c>=100?2:c>=50?1:0}
 const TN=['COMÚN','RARO','ÉPICO','LEGENDARIO'];
