@@ -207,7 +207,7 @@ function form(title,fields,vals,onSave,onDelete){
     h('button',{class:'btn',onclick:async()=>{
       const o={};
       for(const f of fields){let v=inputs[f.k].value.trim();if(f.t==='number')v=Number(v)||0;if(f.r&&!v){inputs[f.k].focus();return}o[f.k]=v}
-      try{await onSave(o);closeSheet()}catch(e){toast('No se pudo guardar')}
+      try{await onSave(o);closeSheet()}catch(e){toast((e&&e.msg)||'No se pudo guardar')}
     }},'Guardar'));
   sheet(title,[...nodes,row]);
 }
@@ -223,7 +223,7 @@ function viewHome(){
   if(isAdmin())out.push(addBtn('Nueva meta familiar',()=>editGoal()));
   out.push(h('h2',{},'Ranking de la familia'));
   if(!S.members.length)out.push(h('div',{class:'empty'},'Agrega a los miembros de tu familia para empezar.'));
-  {const top=Math.max(1,...S.members.map(x=>x.points||0));out.push(h('div',{class:'rank'},[...S.members].sort((a,b)=>(b.points||0)-(a.points||0)).map((m,i)=>h('div',{class:'card'},av(m),h('div',{class:'grow'},h('div',{class:'t'},(['🥇','🥈','🥉'][i]||'')+' '+m.name),h('div',{class:'bar'},h('i',{style:'width:'+Math.max(4,(m.points||0)/top*100)+'%;background:'+colorOf(m.id)}))),h('div',{class:'pts'},(m.points||0)+' pts')))))}
+  {const top=Math.max(1,...S.members.map(x=>x.points||0));out.push(h('div',{class:'rank'},[...S.members].sort((a,b)=>(b.points||0)-(a.points||0)).map((m,i)=>h('div',{class:'card'},av(m),h('div',{class:'grow'},h('div',{class:'t'},(['🥇','🥈','🥉'][i]||'')+' '+m.name+(m.admin?' 👑':'')),h('div',{class:'bar'},h('i',{style:'width:'+Math.max(4,(m.points||0)/top*100)+'%;background:'+colorOf(m.id)}))),h('div',{class:'pts'},(m.points||0)+' pts')))))}
   
   
   const ev=S.events.filter(e=>e.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
@@ -234,9 +234,15 @@ function viewHome(){
   if(open)out.push(h('button',{class:'btn',style:'width:100%',onclick:()=>go('auctions')},open+(open>1?' subastas abiertas':' subasta abierta')+': ¡a pujar!'));
   return out;
 }
-function manageMembers(){sheet('Editar familia',[...S.members.map(m=>h('div',{class:'card'},h('div',{class:'em'},m.emoji||'🙂'),h('div',{class:'grow t'},m.name+' · '+(m.points||0)+' pts'),h('button',{class:'ic',onclick:()=>editMember(m)},'✎'))),h('div',{class:'row'},h('button',{class:'btn alt',onclick:closeSheet},'Cerrar'))])}
-function editMember(m){const ad=isAdmin();form('Editar perfil',[{k:'name',l:'Nombre',r:1},{k:'emoji',l:'Emoji (ej. 🦸)'},...(ad&&m.id!==me?[{k:'points',l:'Puntos',t:'number'}]:[])],m,o=>save('members',{...o,id:m.id}),ad&&m.id!==me?(()=>del('members',m.id)):null)}
-
+function manageMembers(){sheet('Editar familia',[...S.members.map(m=>h('div',{class:'card'},h('div',{class:'em'},m.emoji||'🙂'),h('div',{class:'grow t'},m.name+(m.admin?' 👑':'')+' · '+(m.points||0)+' pts'),h('button',{class:'ic',onclick:()=>editMember(m)},'✎'))),h('div',{class:'row'},h('button',{class:'btn alt',onclick:closeSheet},'Cerrar'))])}
+function editMember(m){
+  const ad=isAdmin(),other=ad&&m.id!==me;
+  form('Editar perfil',[{k:'name',l:'Nombre',r:1},{k:'emoji',l:'Emoji (ej. 🦸)'},...(other?[{k:'points',l:'Puntos',t:'number'},{k:'role',l:'Rol en la familia',t:'select',o:[['no','👶 Miembro'],['yes','👑 Administrador/a (papá o mamá)']]}]:[])],{...m,role:m.admin?'yes':'no'},async o=>{
+    const d={name:o.name,emoji:o.emoji,id:m.id};
+    if(other){d.points=o.points;if(o.role==='yes'&&S.members.filter(x=>x.admin&&x.id!==m.id).length>=2)throw{msg:'Máximo 2 administradores. Quita a uno primero.'};d.admin=o.role==='yes'}
+    await save('members',d);
+  },other?(()=>del('members',m.id)):null);
+}
 function wk(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 const pkey=t=>t.repeat==='daily'?today():t.repeat==='weekly'?wk():null;
 const doneNow=(t,id)=>{const k=pkey(t);if(!k)return false;return t.kind==='all'?(t.dm||{})[id]===k:t.doneKey===k};
