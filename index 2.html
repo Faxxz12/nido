@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nido: la familia en equipo</title>
+<meta name="claude:search" content="Nido es una app familiar para repartir tareas del hogar con puntos, canjear premios, hacer subastas de actividades de fin de semana y ver un calendario compartido. Parecida a Family Points, con ranking familiar. Se usa desde el teléfono de cada miembro.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nido">
+<meta name="theme-color" content="#6c5ce7">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700&family=Press+Start+2P&display=swap">
+<script>const NIDO_FIREBASE={apiKey:"AIzaSyDUUg-sfzMet0auy_AkG5mABGRrVqT_r3w",authDomain:"nido-b3374.firebaseapp.com",projectId:"nido-b3374",storageBucket:"nido-b3374.firebasestorage.app",messagingSenderId:"717120436754",appId:"1:717120436754:web:14bee60bc093a4d460f6cb"};/* Aquí va la configuración de Firebase */</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#f4f1ff;--card:#fff;--ink:#1d1840;--mute:#6b6590;--line:#e6e1fa;--pop:#ff4d6d;--a:#6c5ce7;--b:#fd79a8;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#120f2b;--card:#1d1942;--ink:#f3f0ff;--mute:#a9a3d6;--line:#302a63;--pop:#ff7a90;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#120f2b;--card:#1d1942;--ink:#f3f0ff;--mute:#a9a3d6;--line:#302a63;--pop:#ff7a90;color-scheme:dark}
+:root[data-tab=tasks]{--a:#00a07a;--b:#2fd68c}
+:root[data-tab=rewards]{--a:#ff3d81;--b:#ff9a3c}
+:root[data-tab=auctions]{--a:#ff7a1a;--b:#ffc928;--on:#3b1f00}
+:root[data-tab=events]{--a:#1677ff;--b:#16d3e8}
+:root[data-tab=me]{--a:#9b5cff;--b:#22d3ee}
+body.auth nav,body.auth header .chip{display:none}
+nav button{font-size:10.5px}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+body{margin:0;color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;max-width:560px;margin:0 auto;padding:0 14px 110px}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(520px 380px at 0% -5%,color-mix(in srgb,var(--a) 26%,transparent),transparent),radial-gradient(480px 360px at 100% 8%,color-mix(in srgb,var(--b) 24%,transparent),transparent),var(--bg);transition:background .4s}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;margin:0}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 0 4px}
+h1{font-size:26px;font-weight:800;background:linear-gradient(90deg,#6c5ce7,#fd79a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:22px;margin:16px 0 8px}
+.chip{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 14px;font:800 14px Nunito,sans-serif;box-shadow:0 4px 12px -6px var(--a)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--a),var(--b));color:var(--on);border-radius:28px;padding:20px 20px 18px;margin:8px 0 16px;box-shadow:0 16px 30px -14px color-mix(in srgb,var(--a) 80%,transparent)}
+.hbig{position:absolute;right:-4px;top:-12px;font-size:96px;opacity:.28;transform:rotate(12deg)}
+.ht{font:800 28px/1.1 "Baloo 2",sans-serif;position:relative}
+.hs{opacity:.92;font-weight:600;position:relative}
+.hp{display:inline-block;margin-top:12px;background:rgba(255,255,255,.28);padding:5px 14px;border-radius:99px;font-weight:800;position:relative}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:12px 14px;margin:0 0 12px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 18px -12px color-mix(in srgb,var(--a) 70%,transparent)}
+.card.past{opacity:.55}
+.grow{flex:1;min-width:0}
+.t{font-weight:800}.s{color:var(--mute);font-size:14px}
+.em{font-size:26px;width:48px;height:48px;flex:none;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--a) 16%,var(--card))}
+.av{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:25px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.4)}
+.bar{height:9px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;transition:width .6s}
+.pts{font:800 18px "Baloo 2",sans-serif;white-space:nowrap;padding:3px 12px;border-radius:99px;background:color-mix(in srgb,var(--a) 16%,var(--card));color:color-mix(in srgb,var(--a) 75%,var(--ink))}
+.btn{border:0;border-radius:14px;padding:10px 16px;font:800 15px Nunito,sans-serif;background:linear-gradient(135deg,var(--a),var(--b));color:var(--on);box-shadow:0 8px 14px -8px var(--a)}
+.btn:active{transform:scale(.96)}
+.btn.alt{background:transparent;border:2px solid var(--line);color:var(--ink);box-shadow:none}
+.btn.bad{background:var(--pop);color:#fff;box-shadow:none}
+.ic{background:none;border:0;color:var(--mute);font-size:18px;padding:6px}
+.add{width:100%;margin:2px 0 14px;padding:13px;border:2px dashed color-mix(in srgb,var(--a) 55%,transparent);background:color-mix(in srgb,var(--a) 8%,transparent);color:color-mix(in srgb,var(--a) 80%,var(--ink));border-radius:18px;font:800 16px Nunito,sans-serif}
+.empty{color:var(--mute);text-align:center;padding:20px 12px;border:2px dashed var(--line);border-radius:20px;margin-bottom:12px}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:536px;margin:0 auto;display:flex;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:6px;box-shadow:0 14px 30px -10px rgba(40,20,120,.45)}
+nav div{display:flex;width:100%}
+nav button{flex:1;background:none;border:0;color:var(--mute);font:800 11px Nunito,sans-serif;padding:5px 0;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:20px}
+nav button span{font-size:22px;transition:transform .2s}
+nav button.on{color:var(--a);background:color-mix(in srgb,var(--a) 14%,transparent)}
+nav button.on span{transform:scale(1.25) translateY(-1px)}
+#modal{position:fixed;inset:0;background:rgba(18,10,50,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#modal.open{display:flex}
+#sheet{background:var(--card);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:22px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:88vh;max-height:88dvh;overflow:auto;-webkit-overflow-scrolling:touch;position:relative}
+#sheet::before{content:"";position:absolute;top:8px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:5px;background:var(--line)}
+input{min-width:0;-webkit-appearance:none;appearance:none;min-height:46px}
+label{display:block;font-weight:800;font-size:14px;margin:10px 0 4px}
+input,select{width:100%;padding:11px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:16px Nunito,sans-serif}
+input:focus,select:focus{outline:0;border-color:var(--a)}
+.row{display:flex;gap:8px;margin-top:16px}.row .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:linear-gradient(135deg,var(--a),var(--b));color:var(--on);padding:10px 18px;border-radius:99px;font-weight:800;z-index:30;box-shadow:0 10px 20px -8px var(--a)}
+.cf{position:fixed;bottom:22%;z-index:40;pointer-events:none;animation:up var(--d) ease-out forwards}
+@keyframes up{to{transform:translate(var(--dx),-55vh) rotate(260deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cf{display:none}}
+
+.shop{background:linear-gradient(160deg,#1a1038,#2b1458 55%,#47175f);border-radius:28px;padding:14px;margin-bottom:14px;box-shadow:0 18px 34px -16px #2b1458;position:relative;overflow:hidden;color:#fff}
+.shop::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#ffffff22 1px,transparent 1px);background-size:18px 18px;opacity:.5;pointer-events:none}
+.wallet{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#00000045;border:2px solid #ffd94a;border-radius:18px;padding:10px 14px;position:relative}
+.coin{font:400 20px "Press Start 2P",monospace;color:#ffd94a;text-shadow:0 0 12px #ffb400;margin-top:4px}
+.wl{font:800 12px Nunito,sans-serif;opacity:.85}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;position:relative}
+.item{--c:#8fa3b8;background:linear-gradient(180deg,#ffffff14,#00000030);border:2px solid var(--c);border-radius:18px;padding:22px 8px 10px;text-align:center;box-shadow:0 0 18px -4px var(--c);position:relative;display:flex;flex-direction:column;align-items:center;gap:6px}
+.item.r1{--c:#4fb3ff}.item.r2{--c:#b66bff}.item.r3{--c:#ffc400}
+.tag{position:absolute;top:6px;left:6px;font:400 7px "Press Start 2P",monospace;color:#10101c;background:var(--c);padding:3px 5px;border-radius:5px}
+.pedestal{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font-size:38px;background:radial-gradient(circle,color-mix(in srgb,var(--c) 45%,transparent),transparent 70%);animation:fl 3s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-4px)}}
+.in{font:800 14px/1.15 "Baloo 2",sans-serif;min-height:32px;display:flex;align-items:center;justify-content:center}
+.price{font:400 10px "Press Start 2P",monospace;color:#ffd94a}
+.buy{width:100%;border:0;border-radius:10px;padding:10px 4px;font:400 9px "Press Start 2P",monospace;background:linear-gradient(180deg,#5cf08a,#16b45a);color:#05301a;box-shadow:0 4px 0 #0b7a3b}
+.buy:active{transform:translateY(3px);box-shadow:0 1px 0 #0b7a3b}
+.buy.lock{background:#4a4468;color:#c9c2e6;box-shadow:0 4px 0 #2f2a48}
+.need{height:6px;border-radius:6px;background:#00000060;width:100%;overflow:hidden}.need i{display:block;height:100%;background:var(--c)}
+.edit{position:absolute;top:0;right:0;color:#fffa}
+@media (prefers-reduced-motion:reduce){.pedestal{animation:none}}
+
+.cd{font-weight:800;font-size:13px;color:var(--a);margin-top:2px}
+.cd.hot{color:var(--pop);animation:pl 1s infinite}
+@keyframes pl{50%{opacity:.55}}
+</style>
+</head>
+<body>
+<header><h1>Nido</h1><button class="chip" id="who"></button></header>
+<main id="main"></main>
+<nav><div id="tabs"></div></nav>
+<div id="modal"><div id="sheet"></div></div>
+<script>
+const h=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){if(k==='class')e.className=a[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k]);}c.flat(9).filter(x=>x!==false&&x!=null).forEach(x=>e.append(x.nodeType?x:document.createTextNode(x)));return e;};
+const S={members:[],tasks:[],rewards:[],events:[],auctions:[],purchases:[],claims:[]};
+let db=null,tab='home',me=null,ready=false,local=false,authed=false,authMode='in',authErr='',famCode='',regBusy=false,AUTH=null;
+const isAdmin=()=>!!(myM()&&myM().admin);
+function localDb(){
+  const M={},subs={};
+  const get=c=>{if(!M[c]){try{M[c]=JSON.parse(localStorage.getItem('nido-'+c))||{}}catch(e){M[c]={}}}return M[c]};
+  const put=c=>{try{localStorage.setItem('nido-'+c,JSON.stringify(M[c]))}catch(e){}};
+  const fire=c=>{const o=get(c);(subs[c]||[]).forEach(f=>f({docs:Object.entries(o).map(([id,d])=>({id,data:()=>d}))}))};
+  return{collection:c=>({onSnapshot(f){(subs[c]=subs[c]||[]).push(f);setTimeout(()=>fire(c));return()=>{}},async add(d){get(c)[Date.now().toString(36)+Math.random().toString(36).slice(2,6)]=d;put(c);fire(c)}}),
+    doc:p=>{const[c,id]=p.split('/');return{async set(d){get(c)[id]=d;put(c);fire(c)},async update(d){const o=get(c);o[id]={...(o[id]||{}),...d};put(c);fire(c)},async delete(){delete get(c)[id];put(c);fire(c)}}}};
+}
+
+const TABS=[['home','🏠','Inicio'],['me','👤','Perfil'],['tasks','✅','Tareas'],['rewards','🎁','Premios'],['auctions','🔨','Subastas'],['events','📅','Agenda']];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdate=d=>d?new Date(d+'T00:00').toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'}):'';
+const mem=id=>S.members.find(m=>m.id===id);
+const myM=()=>mem(me);
+const PAL=['#6c5ce7','#00a07a','#ff3d81','#ff7a1a','#1677ff','#e84393','#00b5c8','#f0b400'];
+const colorOf=id=>PAL[[...String(id||'')].reduce((a,c)=>a+c.charCodeAt(0),0)%PAL.length];
+const av=m=>h('div',{class:'av',style:'background:'+colorOf(m.id)},m.emoji||'🙂');
+function toast(t){const e=h('div',{class:'toast'},t);document.body.append(e);setTimeout(()=>e.remove(),2200)}
+function save(c,o){const {id,...d}=o;return id?db.doc(c+'/'+id).update(d):db.collection(c).add(d)}
+function del(c,id){return db.doc(c+'/'+id).delete()}
+const addPts=(id,n)=>{const m=mem(id);return m&&db.doc('members/'+id).update({points:(m.points||0)+n})};
+
+const HERO={me:['👤','Mi perfil','Tu cuenta y tus puntos'],home:['🪺','¡A jugar en familia!','Tareas, premios y planes juntos'],tasks:['✅','Misión: casa feliz','Cada tarea suma puntos'],rewards:['🎁','Tienda de premios','Junta monedas y desbloquea recompensas'],auctions:['🔨','Gran subasta','El que más puje, elige el plan'],events:['📅','Agenda familiar','Nadie se pierde nada']};
+function hero(){const [e,t,s]=HERO[tab],m=myM();return h('div',{class:'hero'},h('div',{class:'hbig'},e),h('div',{class:'ht'},t),h('div',{class:'hs'},s),m&&h('div',{class:'hp'},(m.emoji||'🙂')+' '+m.name+' · '+(m.points||0)+' pts'))}
+function confetti(){const E=['🎉','⭐','✨','🎈','💖','🍀'];for(let i=0;i<18;i++){const x=h('span',{class:'cf'},E[i%6]);x.style.cssText='left:'+(10+Math.random()*80)+'%;--dx:'+((Math.random()-.5)*160)+'px;--d:'+(.9+Math.random()*.9)+'s;font-size:'+(18+Math.random()*16)+'px';document.body.append(x);setTimeout(()=>x.remove(),2000)}}
+function sheet(title,nodes){const s=document.getElementById('sheet');s.replaceChildren(h('h2',{},title),...nodes);document.getElementById('modal').classList.add('open')}
+function closeSheet(){document.getElementById('modal').classList.remove('open')}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeSheet()});
+
+function form(title,fields,vals,onSave,onDelete){
+  const inputs={};
+  const nodes=fields.map(f=>{
+    let i;
+    if(f.t==='select'){i=h('select',{},f.o.map(([v,l])=>h('option',{value:v},l)))}
+    else i=h('input',{type:f.t||'text',inputmode:f.t==='number'?'numeric':null,placeholder:f.p||''});
+    if(vals&&vals[f.k]!=null)i.value=vals[f.k];
+    inputs[f.k]=i;
+    return h('div',{},h('label',{},f.l),i);
+  });
+  const row=h('div',{class:'row'},
+    onDelete&&h('button',{class:'btn bad',onclick:()=>{if(row.dataset.c){onDelete();closeSheet()}else{row.dataset.c=1;row.firstChild.textContent='¿Seguro? Toca otra vez'}}},'Eliminar'),
+    h('button',{class:'btn alt',onclick:closeSheet},'Cancelar'),
+    h('button',{class:'btn',onclick:async()=>{
+      const o={};
+      for(const f of fields){let v=inputs[f.k].value.trim();if(f.t==='number')v=Number(v)||0;if(f.r&&!v){inputs[f.k].focus();return}o[f.k]=v}
+      try{await onSave(o);closeSheet()}catch(e){toast('No se pudo guardar')}
+    }},'Guardar'));
+  sheet(title,[...nodes,row]);
+}
+
+/* ---------- Vistas ---------- */
+const addBtn=(t,fn)=>h('button',{class:'add',onclick:fn},'+ '+t);
+
+function viewHome(){
+  const out=[];
+  out.push(h('h2',{},'Ranking de la familia'));
+  if(!S.members.length)out.push(h('div',{class:'empty'},'Agrega a los miembros de tu familia para empezar.'));
+  {const top=Math.max(1,...S.members.map(x=>x.points||0));out.push(h('div',{class:'rank'},[...S.members].sort((a,b)=>(b.points||0)-(a.points||0)).map((m,i)=>h('div',{class:'card'},av(m),h('div',{class:'grow'},h('div',{class:'t'},(['🥇','🥈','🥉'][i]||'')+' '+m.name),h('div',{class:'bar'},h('i',{style:'width:'+Math.max(4,(m.points||0)/top*100)+'%;background:'+colorOf(m.id)}))),h('div',{class:'pts'},(m.points||0)+' pts')))))}
+  
+  
+  const ev=S.events.filter(e=>e.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+  if(isAdmin()&&S.claims.length)out.push(h('button',{class:'btn',style:'width:100%;margin-bottom:12px',onclick:()=>go('tasks')},'⏳ '+S.claims.length+(S.claims.length>1?' tareas por aprobar':' tarea por aprobar')));out.push(h('h2',{},'Lo que viene'));
+  if(!ev.length)out.push(h('div',{class:'empty'},'Nada en la agenda todavía.'));
+  ev.forEach(e=>out.push(eventCard(e)));
+  const open=S.auctions.filter(a=>a.status!=='closed').length;
+  if(open)out.push(h('button',{class:'btn',style:'width:100%',onclick:()=>go('auctions')},open+(open>1?' subastas abiertas':' subasta abierta')+': ¡a pujar!'));
+  return out;
+}
+function manageMembers(){sheet('Editar familia',[...S.members.map(m=>h('div',{class:'card'},h('div',{class:'em'},m.emoji||'🙂'),h('div',{class:'grow t'},m.name+' · '+(m.points||0)+' pts'),h('button',{class:'ic',onclick:()=>editMember(m)},'✎'))),h('div',{class:'row'},h('button',{class:'btn alt',onclick:closeSheet},'Cerrar'))])}
+function editMember(m){const ad=isAdmin();form('Editar perfil',[{k:'name',l:'Nombre',r:1},{k:'emoji',l:'Emoji (ej. 🦸)'},...(ad?[{k:'points',l:'Puntos',t:'number'}]:[])],m,o=>save('members',{...o,id:m.id}),ad&&m.id!==me?(()=>del('members',m.id)):null)}
+
+function wk(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+const pkey=t=>t.repeat==='daily'?today():t.repeat==='weekly'?wk():null;
+const doneNow=t=>{const k=pkey(t);return !!k&&t.doneKey===k};
+async function grant(t,id){await addPts(id,t.points);if(pkey(t))await save('tasks',{id:t.id,doneKey:pkey(t),doneBy:id});confetti();toast('+'+t.points+' pts para '+mem(id).name)}
+async function approve(c){try{const t=S.tasks.find(x=>x.id===c.taskId);await addPts(c.who,c.points);if(t&&pkey(t))await save('tasks',{id:t.id,doneKey:pkey(t),doneBy:c.who});await del('claims',c.id);confetti();toast('Aprobada: +'+c.points+' pts para '+((mem(c.who)||{}).name||''))}catch(e){toast('No se pudo aprobar')}}
+async function reject(c){try{await del('claims',c.id);toast('Tarea rechazada')}catch(e){toast('No se pudo rechazar')}}
+function viewTasks(){
+  const out=isAdmin()?[addBtn('Nueva tarea',()=>editTask())]:[];
+  if(isAdmin()&&S.claims.length){
+    out.push(h('h2',{},'⏳ Por aprobar ('+S.claims.length+')'));
+    S.claims.forEach(c=>out.push(h('div',{class:'card'},h('div',{class:'em'},c.emoji||'🧹'),h('div',{class:'grow'},h('div',{class:'t'},c.title),h('div',{class:'s'},((mem(c.who)||{}).name||'Alguien')+' dice que la hizo · +'+c.points+' pts')),h('button',{class:'btn',onclick:()=>approve(c)},'✔'),h('button',{class:'btn bad',onclick:()=>reject(c)},'✖'))));
+    out.push(h('h2',{},'Tareas'));
+  }
+  if(!S.tasks.length)out.push(h('div',{class:'empty'},'Crea la primera tarea de la casa: lavar platos, sacar la basura…'));
+  S.tasks.forEach(t=>{
+    const done=doneNow(t),rev=S.claims.some(c=>c.taskId===t.id);
+    out.push(h('div',{class:'card'+(done?' past':'')},h('div',{class:'em'},t.emoji||'🧹'),
+      h('div',{class:'grow'},h('div',{class:'t'},t.title),h('div',{class:'s'},'+'+t.points+' pts'+(t.repeat==='daily'?' · cada día':t.repeat==='weekly'?' · cada semana':'')+(done?' · hecha por '+((mem(t.doneBy)||{}).name||'alguien'):''))),
+      h('button',{class:'btn'+(done||rev?' alt':''),onclick:()=>doTask(t)},done?'✅':rev?'⏳':'Hecho'),
+      isAdmin()&&h('button',{class:'ic',onclick:()=>editTask(t)},'✎')));
+  });
+  return out;
+}
+function pickMember(title,cb){
+  if(!S.members.length){toast('Primero agrega a la familia en Inicio');return}
+  if(me&&myM())return cb(me);
+  sheet(title,[...S.members.map(m=>h('button',{class:'add',onclick:()=>{closeSheet();cb(m.id)}},(m.emoji||'🙂')+' '+m.name))]);
+}
+function doTask(t){
+  if(doneNow(t)){toast('Ya está hecha. Se reinicia '+(t.repeat==='daily'?'mañana':'el lunes'));return}
+  if(S.claims.some(c=>c.taskId===t.id)){toast('Ya está en revisión ⏳');return}
+  pickMember('¿Quién lo hizo?',async id=>{
+    if(isAdmin()){await grant(t,id);return}
+    try{await save('claims',{who:id,taskId:t.id,title:t.title,emoji:t.emoji||'🧹',points:t.points,at:Date.now()});toast('Enviada a un adulto para aprobar ⏳')}catch(e){toast('No se pudo enviar')}
+  });
+}
+function editTask(t){form(t?'Editar tarea':'Nueva tarea',[{k:'title',l:'Tarea',r:1},{k:'emoji',l:'Emoji',p:'🧹'},{k:'points',l:'Puntos',t:'number'},{k:'repeat',l:'¿Cuándo se puede hacer?',t:'select',o:[['free','Siempre disponible'],['daily','Una vez al día'],['weekly','Una vez por semana']]}],t||{points:10,repeat:'free'},o=>save('tasks',{...o,id:t&&t.id}),t&&(()=>del('tasks',t.id)))}
+
+function tier(c){return c>=200?3:c>=100?2:c>=50?1:0}
+const TN=['COMÚN','RARO','ÉPICO','LEGENDARIO'];
+function viewRewards(){
+  const m=myM(),pts=m?m.points||0:0,out=[];
+  const items=[...S.rewards].sort((a,b)=>(a.cost||0)-(b.cost||0));
+  out.push(h('div',{class:'shop'},
+    h('div',{class:'wallet'},h('div',{},h('div',{class:'wl'},'TU MONEDERO'),h('div',{class:'coin'},'🪙 '+pts)),h('div',{class:'wl',style:'text-align:right'},m?m.name:'')),
+    items.length?h('div',{class:'grid'},items.map(r=>{
+      const t=tier(r.cost||0),ok=pts>=(r.cost||0);
+      return h('div',{class:'item r'+t},
+        h('div',{class:'tag'},TN[t]),
+        isAdmin()&&h('button',{class:'ic edit',onclick:()=>editReward(r)},'✎'),
+        h('div',{class:'pedestal'},r.emoji||'🎁'),
+        h('div',{class:'in'},r.title),
+        h('div',{class:'price'},'🪙 '+r.cost),
+        ok?null:h('div',{class:'need'},h('i',{style:'width:'+Math.min(100,pts/(r.cost||1)*100)+'%'})),
+        h('button',{class:'buy'+(ok?'':' lock'),onclick:()=>redeem(r)},ok?'COMPRAR':'FALTAN '+(r.cost-pts)));
+    })):h('div',{style:'text-align:center;padding:22px 8px;position:relative'},'🛒 La tienda está vacía. '+(isAdmin()?'Agrega el primer premio.':'Pídele a un adulto que agregue premios.'))));
+  if(isAdmin())out.push(addBtn('Nuevo premio',()=>editReward()));
+  const pur=[...S.purchases].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,6);
+  if(pur.length){out.push(h('h2',{},'🎒 Últimas compras'));pur.forEach(p=>out.push(h('div',{class:'card'},h('div',{class:'em'},p.emoji||'🎁'),h('div',{class:'grow'},h('div',{class:'t'},p.title),h('div',{class:'s'},((mem(p.who)||{}).name||'Alguien')+' · '+new Date(p.at||0).toLocaleDateString('es',{day:'numeric',month:'short'}))),h('div',{class:'pts'},'-'+p.cost))))}
+  return out;
+}
+function redeem(r){pickMember('¿Quién lo compra?',async id=>{const m=mem(id);if((m.points||0)<r.cost){toast('Faltan '+(r.cost-(m.points||0))+' monedas');return}await addPts(id,-r.cost);await save('purchases',{who:id,title:r.title,emoji:r.emoji||'🎁',cost:r.cost,at:Date.now()});confetti();toast('🎮 ¡'+m.name+' compró '+r.title+'!')})}
+function editReward(r){form(r?'Editar premio':'Nuevo premio',[{k:'title',l:'Premio',r:1},{k:'emoji',l:'Emoji',p:'🎁'},{k:'cost',l:'Costo en puntos',t:'number'}],r||{cost:50},o=>save('rewards',{...o,id:r&&r.id}),r&&(()=>del('rewards',r.id)))}
+
+const topBid=a=>(a.bids||[]).reduce((b,x)=>!b||x.amount>b.amount?x:b,null);
+function tickCd(){document.querySelectorAll('[data-cd]').forEach(e=>{const ms=new Date(e.dataset.cd+'T23:59:59')-Date.now();let t;if(ms<=0)t='⏰ ¡Terminó! Un adulto puede cerrarla';else{const m=Math.floor(ms/60000),d=Math.floor(m/1440),hr=Math.floor(m%1440/60);t='⏳ Cierra en '+(d?d+' d '+hr+' h':hr?hr+' h '+(m%60)+' min':m+' min')}e.textContent=t;e.classList.toggle('hot',ms<3600000)})}
+setInterval(tickCd,20000);
+function viewAuctions(){
+  const out=[addBtn('Nueva subasta',()=>editAuction())];
+  if(!S.auctions.length)out.push(h('div',{class:'empty'},'Subasta la actividad del fin de semana: el que más puntos ofrezca, elige.'));
+  [...S.auctions].sort((a,b)=>(a.status==='closed')-(b.status==='closed')).forEach(a=>{
+    const tb=topBid(a),closed=a.status==='closed',w=mem(a.winner);
+    out.push(h('div',{class:'card'+(closed?' past':''),style:'flex-wrap:wrap'},
+      h('div',{class:'em'},a.emoji||'🎟️'),
+      h('div',{class:'grow'},h('div',{class:'t'},a.title),
+        h('div',{class:'s'},(a.when?'Actividad: '+fdate(a.when)+'. ':'')),a.closes&&!closed&&h('div',{class:'cd','data-cd':a.closes}),
+        h('div',{class:'s'},closed?(w?'Ganó '+w.name+' con '+a.final+' pts':'Cerrada sin pujas'):(tb?'Va ganando '+((mem(tb.who)||{}).name||'alguien')+' con '+tb.amount+' pts':'Sin pujas. Mínimo '+(a.min||1)+' pts'))),
+      h('button',{class:'ic',onclick:()=>editAuction(a)},'✎'),
+      !closed&&h('div',{class:'row',style:'width:100%;margin-top:0'},
+        h('button',{class:'btn',onclick:()=>bid(a)},'Pujar'),
+        isAdmin()&&h('button',{class:'btn alt',onclick:()=>closeAuction(a)},'Cerrar subasta'))));
+  });
+  return out;
+}
+function bid(a){pickMember('¿Quién puja?',id=>{
+  const m=mem(id),tb=topBid(a),minNext=tb?tb.amount+1:(a.min||1);
+  form('Pujar por '+a.title,[{k:'amount',l:'Tienes '+(m.points||0)+' pts. Puja mínima: '+minNext,t:'number',r:1}],{amount:minNext},async o=>{
+    if(o.amount<minNext){toast('Debe ser al menos '+minNext);throw 0}
+    if(o.amount>(m.points||0)){toast('No te alcanzan los puntos');throw 0}
+    await db.doc('auctions/'+a.id).update({bids:[...(a.bids||[]),{who:id,amount:o.amount}]});toast('Puja enviada');
+  });
+})}
+function closeAuction(a){
+  const tb=topBid(a);
+  sheet('Cerrar subasta',[h('p',{},tb?((mem(tb.who)||{}).name||'Alguien')+' gana y paga '+tb.amount+' pts. Se agregará la actividad a la agenda.':'No hay pujas. Se cerrará sin ganador.'),
+    h('div',{class:'row'},h('button',{class:'btn alt',onclick:closeSheet},'Cancelar'),h('button',{class:'btn',onclick:async()=>{
+      try{
+        if(tb){await addPts(tb.who,-tb.amount);if(a.when)await save('events',{title:a.title,date:a.when,time:'',note:'Ganó '+((mem(tb.who)||{}).name||'')+' la subasta',emoji:a.emoji||'🎟️'})}
+        await db.doc('auctions/'+a.id).update({status:'closed',winner:tb?tb.who:'',final:tb?tb.amount:0});
+        closeSheet();confetti();toast('Subasta cerrada');
+      }catch(e){toast('No se pudo cerrar')}
+    }},'Cerrar')) ]);
+}
+function editAuction(a){form(a?'Editar subasta':'Nueva subasta',[{k:'title',l:'Actividad',r:1,p:'Salida al cine, picnic…'},{k:'emoji',l:'Emoji',p:'🎟️'},{k:'when',l:'Fecha de la actividad',t:'date'},{k:'closes',l:'La subasta cierra el',t:'date'},{k:'min',l:'Puja mínima (pts)',t:'number'}],a||{min:10},o=>save('auctions',{...o,id:a&&a.id,...(a?{}:{bids:[],status:'open'})}),a&&(()=>del('auctions',a.id)))}
+
+function eventCard(e){return h('div',{class:'card'+(e.date<today()?' past':'')},h('div',{class:'em'},e.emoji||'📌'),h('div',{class:'grow'},h('div',{class:'t'},e.title),h('div',{class:'s'},fdate(e.date)+(e.time?' · '+e.time:'')),e.note&&h('div',{class:'s'},e.note)),h('button',{class:'ic',onclick:()=>editEvent(e)},'✎'))}
+function viewEvents(){
+  const out=[addBtn('Nuevo evento',()=>editEvent())];
+  if(!S.events.length)out.push(h('div',{class:'empty'},'Agrega cumpleaños, citas, paseos… todos lo verán en su teléfono.'));
+  const all=[...S.events].sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+  all.filter(e=>e.date>=today()).forEach(e=>out.push(eventCard(e)));
+  const past=all.filter(e=>e.date<today()).reverse();
+  if(past.length){out.push(h('h2',{},'Pasados'));past.slice(0,8).forEach(e=>out.push(eventCard(e)))}
+  return out;
+}
+function editEvent(e){form(e?'Editar evento':'Nuevo evento',[{k:'title',l:'Evento',r:1},{k:'emoji',l:'Emoji',p:'📌'},{k:'date',l:'Fecha',t:'date',r:1},{k:'time',l:'Hora',t:'time'},{k:'note',l:'Nota'}],e||{date:today()},o=>save('events',{...o,id:e&&e.id}),e&&(()=>del('events',e.id)))}
+
+/* ---------- Estructura ---------- */
+const V={me:viewMe,home:viewHome,tasks:viewTasks,rewards:viewRewards,auctions:viewAuctions,events:viewEvents};
+function go(t){tab=t;render();window.scrollTo(0,0)}
+function render(){document.body.classList.toggle('auth',!authed);if(!authed){renderAuth();return}
+  const w=document.getElementById('who'),m=myM();
+  w.textContent=m?(m.emoji||'🙂')+' '+m.name:'¿Quién eres?';
+  w.onclick=()=>go('me');
+  const main=document.getElementById('main');
+  document.documentElement.dataset.tab=tab;main.replaceChildren(hero(),...(local?[h('div',{class:'s',style:'text-align:center;margin-bottom:8px'},'Modo local: los datos se guardan solo en este teléfono.')]:[]),...(ready?V[tab]():[h('div',{class:'empty'},'Cargando…')]));
+  tickCd();document.getElementById('tabs').replaceChildren(...TABS.map(([k,i,l])=>h('button',{class:tab===k?'on':'',onclick:()=>go(k)},h('span',{},i),l)));
+}
+function viewMe(){
+  const m=myM();if(!m)return[h('div',{class:'empty'},'Cargando tu perfil…')];
+  const rank=[...S.members].sort((a,b)=>(b.points||0)-(a.points||0)).findIndex(x=>x.id===m.id)+1;
+  const lead=S.auctions.filter(a=>a.status!=='closed'&&(topBid(a)||{}).who===m.id).length;
+  return[h('div',{class:'card',style:'flex-direction:column;text-align:center'},h('div',{class:'av',style:'width:84px;height:84px;font-size:46px;background:'+colorOf(m.id)},m.emoji||'🙂'),h('div',{class:'ht',style:'color:var(--ink)'},m.name),h('div',{class:'s'},m.admin?'Administrador/a de la familia':'Miembro de la familia')),
+    h('div',{class:'card'},h('div',{class:'grow'},h('div',{class:'t'},'Mis puntos'),h('div',{class:'s'},'Puesto '+rank+' de '+S.members.length+(lead?' · Voy ganando '+lead+(lead>1?' subastas':' subasta'):''))),h('div',{class:'pts'},(m.points||0)+' pts')),
+    famCode&&h('div',{class:'card'},h('div',{class:'grow'},h('div',{class:'t'},'Código de tu familia'),h('div',{class:'s'},'Compártelo para que se registren')),h('div',{class:'pts',style:'letter-spacing:2px'},famCode)),
+    h('button',{class:'btn alt',style:'width:100%;margin-bottom:10px',onclick:()=>editMember(m)},'Editar mi perfil'),
+    isAdmin()&&h('button',{class:'btn alt',style:'width:100%;margin-bottom:10px',onclick:manageMembers},'Editar familia'),
+    h('button',{class:'btn alt',style:'width:100%',onclick:()=>AUTH.logout()},'Cerrar sesión')].filter(Boolean);
+}
+function renderAuth(){
+  const reg=authMode==='up',I={};
+  const fld=(k,l,t,p)=>{I[k]=h('input',{type:t||'text',placeholder:p||'',autocomplete:k==='pw'?(reg?'new-password':'current-password'):k==='email'?'email':'off',autocapitalize:'none'});return h('div',{},h('label',{},l),I[k])};
+  const err=h('div',{class:'s',style:'color:var(--pop);font-weight:800;margin-top:8px;min-height:20px'},authErr);
+  const mode=(m,t)=>h('button',{class:'btn'+(authMode===m?'':' alt'),onclick:()=>{authMode=m;authErr='';renderAuth()}},t);
+  const ok=h('button',{class:'btn',style:'width:100%;margin-top:14px',onclick:async()=>{
+    const o={};for(const k in I)o[k]=I[k].value.trim();
+    o.email=(o.email||'').toLowerCase();o.emoji=o.emoji||'🙂';o.code=o.code||'';
+    if(!o.email||!o.pw||(reg&&!o.name)){err.textContent='Completa los campos';return}
+    ok.disabled=true;err.textContent='';
+    try{reg?await AUTH.register(o):await AUTH.login(o)}catch(e){authErr=ERR[e.code]||'No se pudo. Intenta de nuevo';err.textContent=authErr;ok.disabled=false}
+  }},reg?'Crear cuenta':'Entrar');
+  document.getElementById('main').replaceChildren(...[
+    h('div',{class:'hero'},h('div',{class:'hbig'},'🪺'),h('div',{class:'ht'},'Nido'),h('div',{class:'hs'},'La familia en equipo')),
+    h('div',{class:'card',style:'display:block'},h('div',{class:'row',style:'margin:0 0 6px'},mode('in','Entrar'),mode('up','Crear cuenta')),
+      reg&&fld('name','Tu nombre'),reg&&fld('emoji','Tu emoji (ej. 🦸)'),fld('email','Correo','email'),fld('pw','Contraseña (mínimo 6)','password'),reg&&fld('code','Código de familia (opcional)','text','Vacío = crear una familia nueva'),err,ok),
+    !FB&&h('div',{class:'s',style:'text-align:center'},'Modo prueba: las cuentas solo existen en este teléfono.')].filter(Boolean));
+}
+const ERR={'auth/email-already-in-use':'Ese correo ya está registrado','auth/weak-password':'La contraseña necesita 6 caracteres o más','auth/invalid-email':'Correo no válido','auth/invalid-credential':'Correo o contraseña incorrectos','auth/wrong-password':'Correo o contraseña incorrectos','auth/user-not-found':'Correo o contraseña incorrectos','auth/network-request-failed':'Sin internet','code':'Ese código de familia no existe'};
+const rnd=n=>Array.from({length:n},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+const FB=(typeof NIDO_FIREBASE!=='undefined'&&NIDO_FIREBASE&&window.firebase)?NIDO_FIREBASE:null;
+function startData(root,pre,uid,code){
+  me=uid;authed=true;famCode=code||'';db={collection:c=>root.collection(pre+c),doc:p=>root.doc(pre+p)};
+  let n=0;Object.keys(S).forEach(c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));if(++n>=Object.keys(S).length)ready=true;render()},()=>{ready=true;render()}));
+  setTimeout(()=>{if(!ready){ready=true;render()}},10000);render();
+}
+function localAuth(ldb){
+  const A=()=>{try{return JSON.parse(localStorage.getItem('nido-auth'))||{users:[]}}catch(e){return{users:[]}}};
+  const W=a=>{try{localStorage.setItem('nido-auth',JSON.stringify(a))}catch(e){}};
+  return{
+    boot(){const a=A();if(a.cur)startData(ldb,'',a.cur,'')},
+    async register(o){const a=A();if(a.users.find(u=>u.email===o.email))throw{code:'auth/email-already-in-use'};if(o.pw.length<6)throw{code:'auth/weak-password'};const id=rnd(8);a.users.push({id,email:o.email,pw:o.pw});a.cur=id;W(a);await ldb.doc('members/'+id).set({name:o.name,emoji:o.emoji,points:0,admin:a.users.length===1});startData(ldb,'',id,'')},
+    async login(o){const a=A(),u=a.users.find(u=>u.email===o.email&&u.pw===o.pw);if(!u)throw{code:'auth/invalid-credential'};a.cur=u.id;W(a);startData(ldb,'',u.id,'')},
+    logout(){const a=A();a.cur=null;W(a);location.reload()}
+  };
+}
+function fbAuth(fa,fs){
+  return{
+    boot(){fa.onAuthStateChanged(async u=>{if(regBusy)return;if(!u){authed=false;render();return}const d=await fs.doc('users/'+u.uid).get();if(!d.exists){authed=false;render();return}const f=d.data().family;startData(fs,'families/'+f+'/',u.uid,f)})},
+    async register(o){regBusy=true;try{
+      const c=await fa.createUserWithEmailAndPassword(o.email,o.pw),uid=c.user.uid,join=!!o.code,f=join?o.code.toUpperCase():rnd(6);
+      await fs.doc('users/'+uid).set({family:f});
+      if(join){const q=await fs.collection('families/'+f+'/members').limit(1).get();if(q.empty){await fs.doc('users/'+uid).delete();await c.user.delete();throw{code:'code'}}}
+      await fs.doc('families/'+f+'/members/'+uid).set({name:o.name,emoji:o.emoji,points:0,admin:!join});
+      startData(fs,'families/'+f+'/',uid,f);
+    }finally{regBusy=false}},
+    async login(o){await fa.signInWithEmailAndPassword(o.email,o.pw)},
+    logout(){fa.signOut().then(()=>location.reload())}
+  };
+}
+render();
+try{
+  if(FB){firebase.initializeApp(FB);AUTH=fbAuth(firebase.auth(),firebase.firestore())}
+  else{local=true;AUTH=localAuth(localDb())}
+  AUTH.boot();
+}catch(e){local=true;AUTH=localAuth(localDb());AUTH.boot()}
+</script>
+</body>
+</html>
