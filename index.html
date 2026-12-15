@@ -147,6 +147,16 @@ input:focus,select:focus{outline:0;border-color:var(--a)}
 .cbar{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom,0px));max-width:536px;margin:0 auto;display:flex;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:8px;box-shadow:0 10px 24px -10px var(--a);z-index:5}
 .cbar input{border-radius:16px}
 body.typing nav{display:none}body.typing .cbar{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+
+.msg.stkm{background:none;border:0;padding:0;color:var(--ink)}
+.stkm .mh{color:var(--mute);opacity:1}
+.stk{width:140px;height:140px;border:4px solid #fff;border-radius:22px;box-shadow:0 3px 10px rgba(0,0,0,.3);background:#fff;object-fit:cover;display:block}
+.stk.c{border-radius:50%}
+.stk.pv{width:200px;height:200px;margin:10px auto}
+.stkg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stkg .stk{width:100%;height:auto;aspect-ratio:1}
+.stk.add{display:grid;place-items:center;font-size:34px;background:var(--bg);color:var(--a);border:2px dashed var(--a);box-shadow:none;cursor:pointer}
+.stk.x{outline:3px solid var(--pop);opacity:.8}
 </style>
 </head>
 <body>
@@ -156,7 +166,7 @@ body.typing nav{display:none}body.typing .cbar{bottom:calc(10px + env(safe-area-
 <div id="modal"><div id="sheet"></div></div>
 <script>
 const h=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){if(k==='class')e.className=a[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else if(a[k]!==false&&a[k]!=null)e.setAttribute(k,a[k]);}c.flat(9).filter(x=>x!==false&&x!=null).forEach(x=>e.append(x.nodeType?x:document.createTextNode(x)));return e;};
-const S={members:[],tasks:[],rewards:[],events:[],auctions:[],purchases:[],claims:[],goals:[],polls:[],chats:[],notifs:[]};
+const S={members:[],tasks:[],rewards:[],events:[],auctions:[],purchases:[],claims:[],goals:[],polls:[],chats:[],notifs:[],stickers:[]};
 let db=null,tab='home',me=null,ready=false,local=false,authed=false,authMode='in',authErr='',famCode='',regBusy=false,AUTH=null;
 const isAdmin=()=>!!(myM()&&myM().admin);
 function localDb(){
@@ -477,8 +487,40 @@ function fillMsgs(){
   const box=document.getElementById('msgs');if(!box)return;
   const k=roomKey(),L=S.chats.filter(x=>x.room===k).sort((a,b)=>a.at-b.at);
   const near=!box.dataset.f||window.innerHeight+window.scrollY>=document.body.scrollHeight-140;
-  box.replaceChildren(...(L.length?L.map(x=>{const mine=x.from===me;return h('div',{class:'msg '+(mine?'me':'them')},!mine&&chatRoom==='all'&&h('div',{class:'mn'},nm(x.from)),h('div',{class:'mt'},x.text),h('div',{class:'mh'},new Date(x.at).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})))}):[h('div',{class:'empty'},'Aún no hay mensajes. ¡Escribe el primero! 👋')]));
+  box.replaceChildren(...(L.length?L.map(x=>{const mine=x.from===me;return h('div',{class:'msg '+(mine?'me':'them')+(x.img?' stkm':'')},!mine&&chatRoom==='all'&&h('div',{class:'mn'},nm(x.from)),x.img?h('img',{class:'stk'+(x.shape==='circle'?' c':''),src:x.img}):h('div',{class:'mt'},x.text),h('div',{class:'mh'},new Date(x.at).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})))}):[h('div',{class:'empty'},'Aún no hay mensajes. ¡Escribe el primero! 👋')]));
   box.dataset.f='1';markC(k);paintHdr();fillRooms();if(near)window.scrollTo(0,document.body.scrollHeight);
+}
+async function delSticker(s){try{await del('stickers',s.id);setTimeout(()=>openStickers(true),200)}catch(e){toast('No se pudo borrar')}}
+async function sendSticker(s){const room=roomKey();closeSheet();try{await save('chats',{room,users:room==='all'?[]:[me,chatRoom],from:me,text:'',img:s.img,shape:s.shape||'round',at:Date.now()})}catch(e){toast('No se pudo enviar')}}
+function openStickers(edit){
+  const L=S.stickers;
+  sheet('🖼️ Mis stickers',[
+    h('div',{class:'stkg'},h('button',{class:'stk add',onclick:stickerMaker},'＋'),...L.map(s=>h('img',{class:'stk'+(s.shape==='circle'?' c':'')+(edit?' x':''),src:s.img,onclick:()=>edit?delSticker(s):sendSticker(s)}))),
+    h('div',{class:'s',style:'text-align:center;margin-top:8px'},L.length?(edit?'Toca un sticker para borrarlo':'Toca un sticker para enviarlo'):'Toca ＋ para crear tu primer sticker con una foto tuya'),
+    h('div',{class:'row'},h('button',{class:'btn alt',onclick:()=>openStickers(!edit)},edit?'Listo':'🗑️ Borrar'),h('button',{class:'btn alt',onclick:closeSheet},'Cerrar'))]);
+}
+function stickerMaker(){
+  let im=null,shape='round',zoom=1;
+  const cv=h('canvas',{width:'240',height:'240',class:'stk pv'});
+  const cap=h('input',{placeholder:'Texto en el sticker (opcional)',maxlength:'18'});
+  const zr=h('input',{type:'range',min:'1',max:'3',step:'0.05',value:'1'});
+  const draw=()=>{const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,240,240);
+    if(!im){c.fillStyle='#999';c.font='700 18px sans-serif';c.textAlign='center';c.fillText('Elige una foto',120,125)}
+    else{const k=Math.max(240/im.width,240/im.height)*zoom,w=im.width*k,hh=im.height*k;c.drawImage(im,(240-w)/2,(240-hh)/2,w,hh)}
+    const t=cap.value.trim();if(t){c.font='800 30px "Baloo 2",Impact,sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=7;c.strokeStyle='#000';c.fillStyle='#fff';c.strokeText(t,120,222);c.fillText(t,120,222)}
+    cv.classList.toggle('c',shape==='circle')};
+  cap.oninput=draw;zr.oninput=()=>{zoom=+zr.value;draw()};
+  const shp=(s,t)=>h('button',{class:'btn alt',onclick:()=>{shape=s;draw()}},t);
+  sheet('✂️ Crear sticker',[cv,
+    h('button',{class:'btn',style:'width:100%',onclick:()=>pickPhoto(480,d=>{const i=new Image();i.onload=()=>{im=i;draw()};i.src=d})},'📷 Elegir foto'),
+    h('label',{},'Acercar'),zr,h('label',{},'Texto'),cap,h('label',{},'Forma'),h('div',{class:'row',style:'margin-top:0'},shp('round','⬜ Redondeado'),shp('circle','⚪ Círculo')),
+    h('div',{class:'row'},h('button',{class:'btn alt',onclick:()=>openStickers()},'Atrás'),h('button',{class:'btn',onclick:async()=>{
+      if(!im){toast('Elige una foto primero');return}
+      if(S.stickers.length>=20){toast('Máximo 20 stickers. Borra alguno.');return}
+      const o=document.createElement('canvas');o.width=o.height=200;o.getContext('2d').drawImage(cv,0,0,200,200);
+      try{await save('stickers',{owner:me,img:o.toDataURL('image/jpeg',.72),shape,at:Date.now()});toast('Sticker guardado ✨');openStickers()}catch(e){toast('No se pudo guardar')}
+    }},'Guardar'))]);
+  draw();
 }
 function viewChat(){
   chatBuilt=true;
@@ -488,12 +530,12 @@ function viewChat(){
   const send=async()=>{const t=inp.value.trim();if(!t)return;inp.value='';chatDraft='';const room=roomKey();try{await save('chats',{room,users:room==='all'?[]:[me,chatRoom],from:me,text:t.slice(0,500),at:Date.now()})}catch(e){toast('No se pudo enviar');inp.value=t;chatDraft=t}};
   inp.onkeydown=e=>{if(e.key==='Enter')send()};
   setTimeout(fillMsgs);
-  return[h('div',{class:'rooms',id:'rooms'},...roomBtns()),h('div',{class:'msgs',id:'msgs'}),h('div',{class:'cbar'},inp,h('button',{class:'btn',onclick:send},'➤'))];
+  return[h('div',{class:'rooms',id:'rooms'},...roomBtns()),h('div',{class:'msgs',id:'msgs'}),h('div',{class:'cbar'},h('button',{class:'btn alt',style:'padding:8px 10px',onclick:()=>openStickers()},'🖼️'),inp,h('button',{class:'btn',onclick:send},'➤'))];
 }
 const docs=s=>s.docs.map(d=>({id:d.id,...d.data()}));
 function setChats(arr){
   const old=new Set(S.chats.map(x=>x.id));S.chats=arr;
-  if(chatInit)arr.filter(x=>!old.has(x.id)&&x.from!==me&&x.at>T0-5000).forEach(x=>{if(!(tab==='chat'&&x.room===roomKey()))toast('💬 '+nm(x.from)+': '+String(x.text).slice(0,40))});
+  if(chatInit)arr.filter(x=>!old.has(x.id)&&x.from!==me&&x.at>T0-5000).forEach(x=>{if(!(tab==='chat'&&x.room===roomKey()))toast('💬 '+nm(x.from)+': '+(x.img?'🖼️ Sticker':String(x.text).slice(0,40)))});
   chatInit=true;render();
 }
 function setNotifs(arr){
@@ -505,12 +547,14 @@ function startLive(uid){
   if(local){
     db.collection('chats').onSnapshot(s=>setChats(docs(s).filter(x=>x.room==='all'||(x.users||[]).includes(uid))));
     db.collection('notifs').onSnapshot(s=>setNotifs(docs(s).filter(x=>(x.rcpt||[]).includes(uid))));
+    db.collection('stickers').onSnapshot(s=>{S.stickers=docs(s).filter(x=>x.owner===uid);render()});
     return;
   }
   let g=[],p=[];const mix=()=>setChats([...g,...p]);
   db.collection('chats').where('room','==','all').onSnapshot(s=>{g=docs(s);mix()},()=>{});
   db.collection('chats').where('users','array-contains',uid).onSnapshot(s=>{p=docs(s);mix()},()=>{});
   db.collection('notifs').where('rcpt','array-contains',uid).onSnapshot(s=>setNotifs(docs(s)),()=>{});
+  db.collection('stickers').where('owner','==',uid).onSnapshot(s=>{S.stickers=docs(s).sort((a,b)=>a.at-b.at);render()},()=>{});
 }
 function startData(root,pre,uid,code){
   me=uid;authed=true;famCode=code||'';db={collection:c=>root.collection(pre+c),doc:p=>root.doc(pre+p)};
